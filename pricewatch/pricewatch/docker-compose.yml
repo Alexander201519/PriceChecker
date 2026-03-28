@@ -1,0 +1,44 @@
+version: '3.8'
+
+services:
+  app:
+    build: .
+    ports:
+      - "3000:3000"
+    environment:
+      DB_HOST: db
+      DB_USER: pricewatch
+      DB_PASSWORD: pricewatch123
+      DB_NAME: pricewatch
+      JWT_SECRET: change_this_to_something_long_and_random
+      PORT: 3000
+      SCRAPER_KEY: ${SCRAPER_KEY}
+      RESEND_KEY: ${RESEND_KEY}
+      GEMINI_API_KEY: ${GEMINI_API_KEY}
+      TEXTBELT_KEY: ${TEXTBELT_KEY:-textbelt}
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+    volumes:
+      - ./public:/app/public
+
+  db:
+    image: mysql:8
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpass123
+      MYSQL_DATABASE: pricewatch
+      MYSQL_USER: pricewatch
+      MYSQL_PASSWORD: pricewatch123
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./schema.sql:/docker-entrypoint-initdb.d/schema.sql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-upricewatch", "-ppricewatch123"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    restart: unless-stopped
+
+volumes:
+  mysql_data:
